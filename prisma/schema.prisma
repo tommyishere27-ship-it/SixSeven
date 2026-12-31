@@ -1,0 +1,164 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  name        String
+  description String   @default("")
+  price       Int // stored in cents
+  category    String   @default("all")
+  sizes       String   @default("[]") // JSON array of strings, e.g. ["S","M","L"]
+  colors      String   @default("[]") // JSON array of colour names, e.g. ["Black","Cream"]
+  images      String   @default("[]") // JSON array of image URLs/paths
+  featured    Boolean  @default(false)
+  active      Boolean  @default(true)
+  // Per-size stock as JSON {size: qty}. Empty "{}" means use the flat `stock`
+  // (One-Size or legacy products). When set, it is the source of truth and
+  // `stock` is derived from its sum at read time.
+  sizeStock   String   @default("{}")
+  stock       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Delivery details tied to a Neon Auth user (users/sessions live in the
+// neon_auth schema; we key this profile by that user id). Phone is collected
+// but not SMS-verified; email verification is handled by Neon Auth.
+model CustomerProfile {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  email      String   @default("")
+  fullName   String
+  phone      String
+  line1      String
+  line2      String   @default("")
+  city       String
+  region     String   @default("")
+  postalCode String
+  country    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// Orders. No payment gateway yet — every order starts PENDING (awaiting
+// payment) and is marked PAID by hand until online payment is wired. Delivery
+// address is snapshotted here so editing the profile later never rewrites
+// past orders.
+model Order {
+  id         String      @id @default(cuid())
+  userId     String
+  email      String      @default("")
+  fullName   String
+  phone      String
+  line1      String
+  line2      String      @default("")
+  city       String
+  region     String      @default("")
+  postalCode String
+  country    String
+  subtotal   Int // cents
+  status     String      @default("PENDING")
+  createdAt  DateTime    @default(now())
+  items      OrderItem[]
+
+  @@index([userId])
+}
+
+// Per-IP admin login throttle. Defence-in-depth on top of the password:
+// MAX_FAILS consecutive failures lock that IP for a cooldown window.
+model LoginAttempt {
+  ip          String    @id
+  fails       Int       @default(0)
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
+model OrderItem {
+  id        String @id @default(cuid())
+  orderId   String
+  productId Int
+  name      String // snapshot of product name at order time
+  price     Int // snapshot of unit price in cents
+  size      String @default("")
+  color     String @default("")
+  qty       Int
+  order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+// One row per page view. Written by /api/track from a client beacon, with the
+// visitor/session ids set by middleware. Full detail (raw IP + UA) is kept by
+// choice — see the privacy policy. Bots are flagged, not dropped, so dashboards
+// can exclude them while the raw log stays complete.
+model PageView {
+  id        String   @id @default(cuid())
+  path      String
+  referrer  String   @default("")
+  visitorId String   @default("") // long-lived anonymous cookie id
+  sessionId String   @default("") // 30-min session cookie id
+  ip        String   @default("")
+  userAgent String   @default("")
+  device    String   @default("") // mobile | tablet | desktop
+  browser   String   @default("")
+  os        String   @default("")
+  country   String   @default("")
+  city      String   @default("")
+  isBot     Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([path])
+  @@index([sessionId])
+}
+
+// Named funnel/conversion events (product_view, add_to_cart, checkout_start,
+// order_placed, ...). value holds money in cents where it applies (e.g. order
+// subtotal); meta is a small JSON blob for anything extra.
+model Event {
+  id        String   @id @default(cuid())
+  name      String
+  path      String   @default("")
+  sessionId String   @default("")
+  visitorId String   @default("")
+  value     Int      @default(0)
+  meta      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([name])
+}
+
+// Audit trail of privileged + system actions (admin login, product CRUD, order
+// status changes). Append-only history for the admin.
+model ActivityLog {
+  id        String   @id @default(cuid())
+  actor     String   @default("admin") // admin | system
+  action    String // e.g. "admin.login", "product.create", "order.status"
+  target    String   @default("") // the thing acted on (id/name)
+  detail    String   @default("")
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+// Newsletter signups from the storefront footer. Email only; upserted so a
+// repeat signup is idempotent rather than an error.
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
