@@ -11,3 +11,5 @@ next-env.d.ts
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+.vercel
