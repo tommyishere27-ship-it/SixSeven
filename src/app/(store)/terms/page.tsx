@@ -25,7 +25,7 @@ export default function Terms() {
       <p>Your order is an offer to buy. We may accept or decline it, and may cancel an order (for example if an item is out of stock or a pricing error occurred); if we cancel after payment, we refund you in full.</p>
 
       <h2>Payment</h2>
-      <p>You place your order on this site and send it to us on WhatsApp, where we arrange payment with you. We do not take card details on this site.</p>
+      <p>You place your order on this site and we arrange payment with you on WhatsApp. We do not take card details on this site.</p>
 
       <h2>Shipping, returns &amp; taxes</h2>
       <p>Delivery, returns, refunds, and applicable taxes and duties are described in our <a href="/shipping-returns">Shipping &amp; Returns</a> policy, which forms part of these terms.</p>

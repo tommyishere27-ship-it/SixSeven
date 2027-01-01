@@ -23,7 +23,7 @@ function Field({ label, ...input }: { label: string } & React.InputHTMLAttribute
   );
 }
 
-export default function CheckoutSummary() {
+export default function CheckoutSummary({ autoSend }: { autoSend: boolean }) {
   const { items, subtotal, clear } = useCart();
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -49,7 +49,7 @@ export default function CheckoutSummary() {
     );
     if (res.ok) {
       clear();
-      router.push(`/checkout/confirmation/${res.orderId}?open=1`);
+      router.push(`/checkout/confirmation/${res.orderId}${res.sent ? "" : "?open=1"}`);
     } else {
       setError(res.error);
       setPending(false);
@@ -123,7 +123,10 @@ export default function CheckoutSummary() {
           {pending ? "Placing Order…" : "Order on WhatsApp"}
         </button>
         <p className="mt-3 text-center text-[11px] text-[var(--color-muted)]">
-          No account needed. WhatsApp opens with your order typed out. Press send and we&rsquo;ll arrange payment and delivery there.
+          No account needed.{" "}
+          {autoSend
+            ? "We’ll message you on WhatsApp to arrange payment and delivery."
+            : "WhatsApp opens with your order typed out. Press send and we’ll arrange payment and delivery there."}
         </p>
       </div>
     </form>

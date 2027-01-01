@@ -30,6 +30,25 @@ doesn't provide.
 > is specific to a branch/environment. Pull prod values with `neon deploy` against the
 > production branch, or let the Neon–Vercel integration inject them.
 
+### Automatic WhatsApp orders (optional)
+
+Set `WHATSAPP_TOKEN` (a Meta system user token with `whatsapp_business_messaging`) and
+`WHATSAPP_PHONE_NUMBER_ID` (the *sending* number's ID, not the store's own number), then
+redeploy. Orders are then messaged to `WHATSAPP_NUMBER`. If sending fails, checkout opens
+WhatsApp for the customer instead and the reason appears in `/admin/logs`.
+
+Create this template in WhatsApp Manager: name `new_order`, category Utility, language English:
+
+```
+New SixSeven order {{1}}.
+Items: {{2}}
+Total: {{3}}
+Customer: {{4}}
+WhatsApp: {{5}}
+Deliver to: {{6}}
+Message the customer to arrange payment and delivery.
+```
+
 ## 3. Database wiring (the two URLs)
 
 Two connection strings, two jobs — don't swap them:

@@ -12,7 +12,8 @@ import { formatMoney } from "@/lib/money";
 export default async function ConfirmationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   // Only the browser that placed the order may see its address.
-  if ((await cookies()).get("last_order")?.value !== id) notFound();
+  const [allowedId, sent] = (await cookies()).get("last_order")?.value.split(".") ?? [];
+  if (allowedId !== id) notFound();
 
   const order = await prisma.order.findUnique({ where: { id }, include: { items: true } });
   if (!order) notFound();
@@ -22,10 +23,12 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ i
       <p className="tracked text-[11px] text-[var(--color-muted)]">Order saved</p>
       <h1 className="display mt-2 text-4xl">Thank you, {order.fullName.split(" ")[0]}.</h1>
       <p className="mt-4 text-sm text-[var(--color-muted)]">
-        Your order <span className="font-mono text-[var(--color-paper)]">#{order.id.slice(-8).toUpperCase()}</span> is
-        saved and WhatsApp is opening with it typed out. Press send there and we&rsquo;ll arrange payment and delivery with you.
+        Your order <span className="font-mono text-[var(--color-paper)]">#{order.id.slice(-8).toUpperCase()}</span>{" "}
+        {sent
+          ? `is in. We’ll message you on WhatsApp at ${order.phone} to arrange payment and delivery.`
+          : "is saved and WhatsApp is opening with it typed out. Press send there and we’ll arrange payment and delivery with you."}
       </p>
-      <OpenWhatsApp url={whatsappOrderUrl(order)} />
+      {!sent && <OpenWhatsApp url={whatsappOrderUrl(order)} />}
 
       <div className="mt-10 border border-[var(--color-line)] p-6">
         <ul className="space-y-4">

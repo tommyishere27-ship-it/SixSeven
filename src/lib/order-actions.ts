@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { prisma } from "./db";
 import { isAuthed } from "./auth";
 import { ORDER_STATUSES } from "./orders";
+import { sendOrderToStore } from "./whatsapp";
 import { ipFrom, logEvent, logActivity } from "./analytics";
 
 type Line = { productId: number; size: string; color?: string; qty: number };
@@ -17,7 +18,7 @@ type Details = {
   postalCode: string;
   country: string;
 };
-type Result = { ok: true; orderId: string } | { ok: false; error: string };
+type Result = { ok: true; orderId: string; sent: boolean } | { ok: false; error: string };
 
 function hasSizeStock(json: string): boolean {
   try {
@@ -120,6 +121,7 @@ export async function placeOrder(lines: Line[], details: Details): Promise<Resul
           subtotal,
           items: { create: items },
         },
+        include: { items: true },
       });
     });
     await logEvent("order_placed", {
@@ -128,15 +130,17 @@ export async function placeOrder(lines: Line[], details: Details): Promise<Resul
       meta: { orderId: order.id, items: items.length },
     });
     await logActivity("order.placed", { actor: "customer", target: order.id });
+    const { sent, error } = await sendOrderToStore(order);
+    if (error) await logActivity("order.whatsapp_failed", { actor: "system", target: order.id, detail: error });
     // Lets only this browser open the confirmation, which shows the address.
-    (await cookies()).set("last_order", order.id, {
+    (await cookies()).set("last_order", sent ? `${order.id}.sent` : order.id, {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/checkout",
       maxAge: 60 * 60 * 24 * 7,
     });
-    return { ok: true, orderId: order.id };
+    return { ok: true, orderId: order.id, sent };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not place your order." };
   }

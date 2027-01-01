@@ -32,7 +32,7 @@ export default function Privacy() {
       <h2>Who we share it with</h2>
       <p>We share the minimum necessary with service providers who help us run the store:</p>
       <ul>
-        <li><strong>WhatsApp</strong> &mdash; when you send us your order, the message includes your order, name, number, and delivery address.</li>
+        <li><strong>WhatsApp</strong> &mdash; your order reaches us as a WhatsApp message that includes your order, name, number, and delivery address.</li>
         <li><strong>Delivery / courier partners</strong> &mdash; to ship your order.</li>
         <li><strong>Hosting &amp; database (Vercel and Neon)</strong> &mdash; to run the site and store orders.</li>
       </ul>
