@@ -21,20 +21,14 @@ in local `.env`, which is gitignored, so nothing ships automatically.
 | `DATABASE_URL` | Neon | **Pooled** endpoint (hostname usually contains `-pooler`). Used by the running app. |
 | `DATABASE_URL_UNPOOLED` | Neon | **Direct** endpoint. Used by `prisma migrate` only. |
 | `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Neon | Object storage for product image uploads. |
-| `NEON_AUTH_BASE_URL` | Neon | Managed-auth backend URL (from `neon neon-auth status`). |
-| `NEON_AUTH_COOKIE_SECRET` | **You, by hand** | Any long random string (`openssl rand -base64 32`). |
 
 Easiest path: use the **Neon–Vercel integration**, which injects all the Neon-managed
 vars automatically. Then add `ADMIN_PASSWORD` yourself — it's the only one Neon
 doesn't provide.
 
 > **Use the production branch's values, not your dev `.env`.** Every Neon var above
-> is specific to a branch/environment. `NEON_AUTH_BASE_URL` in particular points at
-> Neon's **managed auth backend** (not your store's domain — the browser reaches auth
-> through the same-origin `/api/auth` proxy). If prod reuses the dev values, customer
-> sign-in and email-OTP talk to the wrong backend and fail, often without a clear
-> error. Pull prod values with `neon deploy` against the production branch, or let the
-> Neon–Vercel integration inject them for the branch Vercel is deploying.
+> is specific to a branch/environment. Pull prod values with `neon deploy` against the
+> production branch, or let the Neon–Vercel integration inject them.
 
 ## 3. Database wiring (the two URLs)
 

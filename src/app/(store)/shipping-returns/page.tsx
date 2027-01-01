@@ -12,7 +12,7 @@ export default function ShippingReturns() {
       <h2>Shipping &amp; delivery</h2>
       <ul>
         <li><strong>Where we ship:</strong> [list countries / regions].</li>
-        <li><strong>Cost:</strong> [flat rate / free over amount] &mdash; shown at checkout before you pay.</li>
+        <li><strong>Cost:</strong> [flat rate / free over amount] &mdash; confirmed on WhatsApp before you pay.</li>
         <li><strong>Estimated delivery:</strong> [X&ndash;Y business days] after dispatch. These are estimates, not guarantees.</li>
       </ul>
 
@@ -21,7 +21,7 @@ export default function ShippingReturns() {
         Prices are shown in {CURRENCY}. Any sales tax, VAT, customs duties, or import fees that apply are
         the customer&rsquo;s responsibility and may be collected at checkout or on delivery by the
         courier, depending on your location. Applicable taxes, where charged by us, are calculated
-        and shown at checkout.
+        and confirmed on WhatsApp.
       </p>
 
       <h2>Returns</h2>

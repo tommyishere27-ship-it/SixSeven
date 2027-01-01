@@ -27,7 +27,7 @@ export default function CookieConsent() {
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-line)] bg-[var(--color-surface)]">
       <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-4 py-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className="text-[var(--color-muted)]">
-          We use essential cookies to keep you signed in and remember your bag, plus first-party
+          We use essential cookies to remember your bag and latest order, plus first-party
           analytics cookies to understand how the store is used. See our{" "}
           <Link href="/privacy" className="text-[var(--color-paper)] underline">
             Privacy Policy

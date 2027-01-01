@@ -30,9 +30,7 @@ model Product {
   updatedAt   DateTime @updatedAt
 }
 
-// Delivery details tied to a Neon Auth user (users/sessions live in the
-// neon_auth schema; we key this profile by that user id). Phone is collected
-// but not SMS-verified; email verification is handled by Neon Auth.
+// Unused since customer accounts were removed; kept so existing rows survive.
 model CustomerProfile {
   id         String   @id @default(cuid())
   userId     String   @unique

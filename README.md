@@ -2,7 +2,7 @@
 
 A complete, production-ready online store built with **Next.js 15 (App Router)**,
 **React 19**, **TypeScript**, **Tailwind CSS v4**, **Prisma**, and **Neon**
-(Postgres + Managed Auth + object storage). Deploys to **Vercel**.
+(Postgres + object storage). Deploys to **Vercel**.
 
 > This is a template. Replace the placeholder branding, copy, and sample products
 > with your own. Everything is driven by environment variables and a database — no
@@ -14,10 +14,8 @@ A complete, production-ready online store built with **Next.js 15 (App Router)**
 
 - **Storefront** — home page, shop with category / size / colour filters and sorting,
   product pages with image gallery, colour swatches, per-size stock, and a size chart.
-- **Cart & checkout** — client cart (persists in `localStorage`), checkout gated behind
-  a customer account, atomic per-size stock decrement on order.
-- **Customer accounts** — email + password sign-up / sign-in and password reset
-  (Neon Managed Auth), plus a saved delivery-details profile.
+- **Cart & checkout** — client cart (persists in `localStorage`), guest checkout
+  that saves the order and hands it to WhatsApp, atomic per-size stock decrement on order.
 - **Admin dashboard** (`/admin`) — products CRUD with image upload, orders with status,
   first-party analytics, audit logs, and newsletter subscribers (with CSV export).
 - **Newsletter signup**, cookie consent, and placeholder policy pages (Shipping,
@@ -30,7 +28,6 @@ A complete, production-ready online store built with **Next.js 15 (App Router)**
 | Framework | Next.js 15 (App Router), React 19, TypeScript |
 | Styling | Tailwind CSS v4 (`@theme` in `src/app/globals.css`) |
 | Database | Neon Postgres via Prisma (serverless driver) |
-| Auth | Neon Managed Auth (Better Auth) — email/password + email OTP |
 | Storage | Neon object storage (S3-compatible) for product images |
 | Hosting | Vercel (recommended) |
 
@@ -50,17 +47,15 @@ A complete, production-ready online store built with **Next.js 15 (App Router)**
 # 1. Install dependencies
 npm install
 
-# 2. Create a Neon project and provision auth + storage
+# 2. Create a Neon project and provision storage
 neon init          # creates/links a Neon project
-neon deploy        # provisions Managed Auth + the "assets" storage bucket (see neon.ts)
+neon deploy        # provisions the "assets" storage bucket (see neon.ts)
 
 # 3. Configure environment
 cp .env.example .env
 #    Fill in .env — most values come from Neon:
 #      DATABASE_URL / DATABASE_URL_UNPOOLED  → neon connection strings
-#      NEON_AUTH_BASE_URL                    → `neon neon-auth status`
 #      AWS_* (object storage)                → injected by `neon deploy`
-#      NEON_AUTH_COOKIE_SECRET               → openssl rand -base64 32
 #      ADMIN_PASSWORD                        → pick your own
 
 # 4. Create the database schema
@@ -75,10 +70,6 @@ npm run dev        # http://localhost:3000
 
 Admin dashboard: **http://localhost:3000/admin** — log in with your `ADMIN_PASSWORD`.
 
-> **Note:** if sign-in redirects fail with an "invalid domain" error, add your origin to
-> Neon Auth's allowlist: `neon neon-auth domain add http://localhost:3000` (and your
-> production URL before launch).
-
 ---
 
 ## Customize
@@ -90,6 +81,7 @@ Admin dashboard: **http://localhost:3000/admin** — log in with your `ADMIN_PAS
 | **Hero / category images** | `PHOTOS` in `src/app/(store)/page.tsx` (placeholders from Unsplash; use your own files in `public/`). |
 | **Colours & fonts** | `@theme` block in `src/app/globals.css` and fonts in `src/app/layout.tsx` |
 | **Currency** | Edit `CURRENCY` / `LOCALE` in `src/lib/money.ts`, or set `NEXT_PUBLIC_CURRENCY` / `NEXT_PUBLIC_CURRENCY_LOCALE` in `.env`. Applies everywhere (storefront, cart, checkout, admin). |
+| **WhatsApp number** | `WHATSAPP_NUMBER` in `src/lib/whatsapp.ts` |
 | **Policy pages** | `src/app/(store)/{contact,privacy,terms,shipping-returns}` — fill in the `[bracketed]` placeholders. |
 | **Categories** | Nav lists in `src/components/site-header.tsx` and `site-footer.tsx`. |
 | **Sample products** | `prisma/seed.ts` (or just add products in `/admin`). |
@@ -99,8 +91,8 @@ Admin dashboard: **http://localhost:3000/admin** — log in with your `ADMIN_PAS
 ## Deploy
 
 See **[DEPLOY.md](./DEPLOY.md)** for the full Vercel + Neon guide. In short: use the
-Neon–Vercel integration to inject the Neon env vars, add `ADMIN_PASSWORD` and
-`NEON_AUTH_COOKIE_SECRET` yourself, set the build command to
+Neon–Vercel integration to inject the Neon env vars, add `ADMIN_PASSWORD`
+yourself, set the build command to
 `prisma generate && prisma migrate deploy && next build`, and deploy.
 
 ---
@@ -110,16 +102,16 @@ Neon–Vercel integration to inject the Neon env vars, add `ADMIN_PASSWORD` and
 ```
 src/
   app/
-    (store)/        storefront routes (home, shop, product, cart, checkout, account, policies)
+    (store)/        storefront routes (home, shop, product, cart, checkout, policies)
     admin/          admin dashboard (products, orders, analytics, logs, subscribers)
-    api/            track (analytics), upload (images), auth (Neon Auth proxy)
+    api/            track (analytics), upload (images)
   components/       UI components (header, footer, cart, product form, etc.)
   lib/              data access, auth, server actions, products, stock
 prisma/
   schema.prisma     database schema
   migrations/        migration history
   seed.ts            sample product seed
-neon.ts             Neon services (auth + storage bucket)
+neon.ts             Neon services (storage bucket)
 ```
 
 ---

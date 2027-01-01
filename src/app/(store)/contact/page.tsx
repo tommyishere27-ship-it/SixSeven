@@ -11,7 +11,7 @@ export default function Contact() {
       <p><a href="mailto:[support@your-domain]">[support@your-domain]</a> &mdash; we aim to reply within <strong>[1&ndash;2 business days]</strong>.</p>
 
       <h2>Order help</h2>
-      <p>Please include your order number so we can help faster. You can also view your orders and update delivery details from your <a href="/account">account</a>.</p>
+      <p>Please include your order number so we can help faster.</p>
 
       <h2>Returns</h2>
       <p>See our <a href="/shipping-returns">Shipping &amp; Returns</a> policy, then email us to start a return.</p>

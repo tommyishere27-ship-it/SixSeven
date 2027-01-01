@@ -68,7 +68,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
       <div className="mt-6 border border-[var(--color-line)] p-6 text-sm">
         <h2 className="tracked mb-4 text-[11px] text-[var(--color-muted)]">Customer &amp; delivery</h2>
         <p className="font-medium">{order.fullName}</p>
-        <p className="text-[var(--color-muted)]">{order.email}</p>
+        {order.email && <p className="text-[var(--color-muted)]">{order.email}</p>}
         <p className="text-[var(--color-muted)]">{order.phone}</p>
         <div className="mt-3 border-t border-[var(--color-line)] pt-3">
           <p className="text-[var(--color-muted)]">{order.line1}</p>

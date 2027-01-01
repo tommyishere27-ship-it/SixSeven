@@ -8,27 +8,45 @@ import { placeOrder } from "@/lib/order-actions";
 
 import { formatMoney } from "@/lib/money";
 
-type Profile = {
-  fullName: string;
-  phone: string;
-  line1: string;
-  line2: string;
-  city: string;
-  region: string;
-  postalCode: string;
-  country: string;
-};
+const inputClass =
+  "w-full border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--color-paper)]";
 
-export default function CheckoutSummary({ profile, email }: { profile: Profile; email: string }) {
+function Field({ label, ...input }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="block">
+      <span className="tracked mb-2 block text-[11px] text-[var(--color-muted)]">
+        {label}
+        {input.required ? " *" : ""}
+      </span>
+      <input maxLength={200} className={inputClass} {...input} />
+    </label>
+  );
+}
+
+export default function CheckoutSummary() {
   const { items, subtotal, clear } = useCart();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
-  async function submit() {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const text = (name: string) => String(f.get(name) ?? "");
     setPending(true);
     setError("");
-    const res = await placeOrder(items.map((i) => ({ productId: i.productId, size: i.size, color: i.color, qty: i.qty })));
+    const res = await placeOrder(
+      items.map((i) => ({ productId: i.productId, size: i.size, color: i.color, qty: i.qty })),
+      {
+        fullName: text("fullName"),
+        phone: text("phone"),
+        line1: text("line1"),
+        line2: text("line2"),
+        city: text("city"),
+        postalCode: text("postalCode"),
+        country: text("country"),
+      },
+    );
     if (res.ok) {
       clear();
       router.push(`/checkout/confirmation/${res.orderId}`);
@@ -50,27 +68,21 @@ export default function CheckoutSummary({ profile, email }: { profile: Profile; 
   }
 
   return (
-    <div className="grid gap-12 md:grid-cols-[1fr_380px]">
+    <form onSubmit={submit} className="grid gap-12 md:grid-cols-[1fr_380px]">
       {/* Delivery details */}
       <div>
-        <div className="mb-8 flex items-center justify-between">
-          <h2 className="display text-2xl">Delivery</h2>
-          <Link href="/account" className="tracked text-[11px] text-[var(--color-muted)] underline hover:text-[var(--color-paper)]">
-            Edit
-          </Link>
-        </div>
-        <div className="space-y-1 border border-[var(--color-line)] p-6 text-sm">
-          <p className="font-medium">{profile.fullName}</p>
-          <p className="text-[var(--color-muted)]">{profile.line1}</p>
-          {profile.line2 && <p className="text-[var(--color-muted)]">{profile.line2}</p>}
-          <p className="text-[var(--color-muted)]">
-            {profile.city}
-            {profile.region ? `, ${profile.region}` : ""} {profile.postalCode}
-          </p>
-          <p className="text-[var(--color-muted)]">{profile.country}</p>
-          <div className="mt-3 border-t border-[var(--color-line)] pt-3">
-            <p className="text-[var(--color-muted)]">{profile.phone}</p>
-            <p className="text-[var(--color-muted)]">{email}</p>
+        <h2 className="display mb-8 text-2xl">Delivery</h2>
+        <div className="space-y-6">
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Field label="Full Name" name="fullName" autoComplete="name" required />
+            <Field label="WhatsApp Number" name="phone" type="tel" autoComplete="tel" placeholder="077 123 4567" required />
+          </div>
+          <Field label="Address Line 1" name="line1" autoComplete="address-line1" required />
+          <Field label="Address Line 2" name="line2" autoComplete="address-line2" />
+          <div className="grid gap-6 sm:grid-cols-3">
+            <Field label="City" name="city" autoComplete="address-level2" required />
+            <Field label="Postal Code" name="postalCode" autoComplete="postal-code" />
+            <Field label="Country" name="country" autoComplete="country-name" defaultValue="Sri Lanka" required />
           </div>
         </div>
       </div>
@@ -102,18 +114,18 @@ export default function CheckoutSummary({ profile, email }: { profile: Profile; 
           <span className="tracked text-[11px] text-[var(--color-muted)]">Subtotal</span>
           <span>{formatMoney(subtotal)}</span>
         </div>
-        {error && <p className="mb-3 text-center text-xs text-red-500">{error}</p>}
+        {error && <p role="alert" className="mb-3 text-center text-xs text-red-500">{error}</p>}
         <button
-          onClick={submit}
+          type="submit"
           disabled={pending}
           className="tracked w-full bg-[var(--color-paper)] py-4 text-xs text-[var(--color-ink)] hover:opacity-90 disabled:opacity-60"
         >
-          {pending ? "Placing Order…" : "Place Order"}
+          {pending ? "Placing Order…" : "Order on WhatsApp"}
         </button>
         <p className="mt-3 text-center text-[11px] text-[var(--color-muted)]">
-          Online payment is coming soon. For now your order is recorded and we&rsquo;ll contact you to arrange payment before dispatch.
+          No account needed. Next you&rsquo;ll send us your order on WhatsApp, and we&rsquo;ll arrange payment and delivery there.
         </p>
       </div>
-    </div>
+    </form>
   );
 }

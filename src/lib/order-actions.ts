@@ -1,13 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies, headers } from "next/headers";
 import { prisma } from "./db";
-import { getSessionUser, profileComplete } from "./customer";
 import { isAuthed } from "./auth";
 import { ORDER_STATUSES } from "./orders";
-import { logEvent, logActivity } from "./analytics";
+import { ipFrom, logEvent, logActivity } from "./analytics";
 
 type Line = { productId: number; size: string; color?: string; qty: number };
+type Details = {
+  fullName: string;
+  phone: string;
+  line1: string;
+  line2: string;
+  city: string;
+  postalCode: string;
+  country: string;
+};
 type Result = { ok: true; orderId: string } | { ok: false; error: string };
 
 function hasSizeStock(json: string): boolean {
@@ -19,16 +28,40 @@ function hasSizeStock(json: string): boolean {
   }
 }
 
-export async function placeOrder(lines: Line[]): Promise<Result> {
-  const user = await getSessionUser();
-  if (!user) return { ok: false, error: "Please sign in to place your order." };
+// Ordering is open to anyone, so cap how fast one address can reserve stock.
+// shortcut: the cap is high because phones on one mobile network can share an
+// IP; add bot protection if fake orders become a problem.
+const MAX_ORDERS_PER_HOUR = 20;
 
-  const profile = await prisma.customerProfile.findUnique({ where: { userId: user.id } });
-  if (!profileComplete(profile)) {
-    return { ok: false, error: "Add your delivery details before checking out." };
+export async function placeOrder(lines: Line[], details: Details): Promise<Result> {
+  const field = (v: unknown) => String(v ?? "").trim().slice(0, 200);
+  const delivery = {
+    fullName: field(details?.fullName),
+    phone: field(details?.phone),
+    line1: field(details?.line1),
+    line2: field(details?.line2),
+    city: field(details?.city),
+    postalCode: field(details?.postalCode),
+    country: field(details?.country),
+  };
+  if (!delivery.fullName || !delivery.line1 || !delivery.city || !delivery.country) {
+    return { ok: false, error: "Please fill in your delivery details." };
+  }
+  if (delivery.phone.replace(/\D/g, "").length < 9) {
+    return { ok: false, error: "Please enter a valid WhatsApp number." };
   }
 
-  const clean = (lines ?? []).filter((l) => Number.isInteger(l.productId) && l.qty > 0);
+  const ip = ipFrom(await headers());
+  if (ip) {
+    const recent = await prisma.activityLog.count({
+      where: { action: "order.placed", ip, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } },
+    });
+    if (recent >= MAX_ORDERS_PER_HOUR) {
+      return { ok: false, error: "Too many orders just now. Please try again later." };
+    }
+  }
+
+  const clean = (lines ?? []).filter((l) => Number.isInteger(l.productId) && Number.isInteger(l.qty) && l.qty > 0);
   if (clean.length === 0) return { ok: false, error: "Your bag is empty." };
 
   // Prices and names come from the DB, never from the client.
@@ -82,16 +115,8 @@ export async function placeOrder(lines: Line[]): Promise<Result> {
       }
       return tx.order.create({
         data: {
-          userId: user.id,
-          email: profile!.email || (user.email ?? ""),
-          fullName: profile!.fullName,
-          phone: profile!.phone,
-          line1: profile!.line1,
-          line2: profile!.line2,
-          city: profile!.city,
-          region: profile!.region,
-          postalCode: profile!.postalCode,
-          country: profile!.country,
+          userId: "guest", // no customer accounts
+          ...delivery,
           subtotal,
           items: { create: items },
         },
@@ -101,6 +126,15 @@ export async function placeOrder(lines: Line[]): Promise<Result> {
       path: "/checkout",
       value: subtotal,
       meta: { orderId: order.id, items: items.length },
+    });
+    await logActivity("order.placed", { actor: "customer", target: order.id });
+    // Lets only this browser open the confirmation, which shows the address.
+    (await cookies()).set("last_order", order.id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/checkout",
+      maxAge: 60 * 60 * 24 * 7,
     });
     return { ok: true, orderId: order.id };
   } catch (e) {

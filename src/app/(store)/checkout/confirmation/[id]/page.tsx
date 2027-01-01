@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { getSessionUser } from "@/lib/customer";
+import { whatsappOrderUrl } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -9,20 +10,28 @@ import { formatMoney } from "@/lib/money";
 
 export default async function ConfirmationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const user = await getSessionUser();
-  if (!user) redirect("/account/sign-in");
+  // Only the browser that placed the order may see its address.
+  if ((await cookies()).get("last_order")?.value !== id) notFound();
 
   const order = await prisma.order.findUnique({ where: { id }, include: { items: true } });
-  if (!order || order.userId !== user.id) notFound();
+  if (!order) notFound();
 
   return (
     <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
-      <p className="tracked text-[11px] text-[var(--color-muted)]">Order confirmed</p>
+      <p className="tracked text-[11px] text-[var(--color-muted)]">One last step</p>
       <h1 className="display mt-2 text-4xl">Thank you, {order.fullName.split(" ")[0]}.</h1>
       <p className="mt-4 text-sm text-[var(--color-muted)]">
-        Your order <span className="font-mono text-[var(--color-paper)]">#{order.id.slice(-8).toUpperCase()}</span> is in.
-        We&rsquo;ll be in touch to arrange payment before we dispatch it.
+        Your order <span className="font-mono text-[var(--color-paper)]">#{order.id.slice(-8).toUpperCase()}</span> is
+        saved. Send it to us on WhatsApp and we&rsquo;ll arrange payment and delivery with you there.
       </p>
+      <a
+        href={whatsappOrderUrl(order)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="tracked mt-8 block w-full bg-[var(--color-accent)] py-4 text-center text-xs text-white hover:opacity-90"
+      >
+        Send Order on WhatsApp
+      </a>
 
       <div className="mt-10 border border-[var(--color-line)] p-6">
         <ul className="space-y-4">

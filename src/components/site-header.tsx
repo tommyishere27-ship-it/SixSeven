@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCart } from "./cart";
-import { authClient } from "@/lib/auth-client";
 
 const links = [
   { href: "/shop", label: "Shop All" },
@@ -24,11 +23,9 @@ function Icon({ d }: { d: string }) {
 
 export default function SiteHeader() {
   const cart = useCart();
-  const { data: session } = authClient.useSession();
-  // Bag and session live in the browser; match the server's HTML until mounted.
+  // The bag lives in the browser; match the server's HTML until mounted.
   const [mounted, setMounted] = useState(false);
   const count = mounted ? cart.count : 0;
-  const signedIn = mounted && !!session?.user;
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
@@ -81,10 +78,6 @@ export default function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-3">
-          <Link href="/account" className="relative p-2" aria-label={signedIn ? "Account, signed in" : "Account"}>
-            <Icon d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.5-6 8-6s8 2 8 6" />
-            {signedIn && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--color-accent)]" />}
-          </Link>
           <button onClick={() => cart.setOpen(true)} className="relative -mr-2 p-2" aria-label={`Bag, ${count} ${count === 1 ? "item" : "items"}`}>
             <Icon d="M4 8h16l-1 13H5L4 8zM8 8V7a4 4 0 018 0v1" />
             {count > 0 && (

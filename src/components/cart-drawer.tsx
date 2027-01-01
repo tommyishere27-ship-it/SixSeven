@@ -103,7 +103,7 @@ export default function CartDrawer() {
               Checkout
             </Link>
             <p className="mt-3 text-center text-[11px] text-[var(--color-muted)]">
-              Shipping &amp; taxes calculated at checkout.
+              Order on WhatsApp. No account needed.
             </p>
           </div>
         )}
