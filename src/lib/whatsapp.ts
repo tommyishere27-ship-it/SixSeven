@@ -2,7 +2,7 @@ import { formatMoney } from "./money";
 
 // The WhatsApp number that receives orders: country code first, digits only
 // (e.g. 94771234567).
-export const WHATSAPP_NUMBER = "";
+export const WHATSAPP_NUMBER = "94706640845";
 
 type OrderForMessage = {
   id: string;
