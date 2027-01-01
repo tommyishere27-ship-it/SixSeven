@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import OpenWhatsApp from "@/components/open-whatsapp";
 import { prisma } from "@/lib/db";
 import { whatsappOrderUrl } from "@/lib/whatsapp";
 
@@ -18,20 +19,13 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ i
 
   return (
     <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
-      <p className="tracked text-[11px] text-[var(--color-muted)]">One last step</p>
+      <p className="tracked text-[11px] text-[var(--color-muted)]">Order saved</p>
       <h1 className="display mt-2 text-4xl">Thank you, {order.fullName.split(" ")[0]}.</h1>
       <p className="mt-4 text-sm text-[var(--color-muted)]">
         Your order <span className="font-mono text-[var(--color-paper)]">#{order.id.slice(-8).toUpperCase()}</span> is
-        saved. Send it to us on WhatsApp and we&rsquo;ll arrange payment and delivery with you there.
+        saved and WhatsApp is opening with it typed out. Press send there and we&rsquo;ll arrange payment and delivery with you.
       </p>
-      <a
-        href={whatsappOrderUrl(order)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="tracked mt-8 block w-full bg-[var(--color-accent)] py-4 text-center text-xs text-white hover:opacity-90"
-      >
-        Send Order on WhatsApp
-      </a>
+      <OpenWhatsApp url={whatsappOrderUrl(order)} />
 
       <div className="mt-10 border border-[var(--color-line)] p-6">
         <ul className="space-y-4">

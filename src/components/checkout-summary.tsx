@@ -49,7 +49,7 @@ export default function CheckoutSummary() {
     );
     if (res.ok) {
       clear();
-      router.push(`/checkout/confirmation/${res.orderId}`);
+      router.push(`/checkout/confirmation/${res.orderId}?open=1`);
     } else {
       setError(res.error);
       setPending(false);
@@ -123,7 +123,7 @@ export default function CheckoutSummary() {
           {pending ? "Placing Order…" : "Order on WhatsApp"}
         </button>
         <p className="mt-3 text-center text-[11px] text-[var(--color-muted)]">
-          No account needed. Next you&rsquo;ll send us your order on WhatsApp, and we&rsquo;ll arrange payment and delivery there.
+          No account needed. WhatsApp opens with your order typed out. Press send and we&rsquo;ll arrange payment and delivery there.
         </p>
       </div>
     </form>
